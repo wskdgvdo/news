@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>性激素6项评估模型（筛查版）</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #2563eb;
+      --ok: #16a34a;
+      --warn: #d97706;
+      --danger: #dc2626;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft Yahei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 980px;
+      margin: 28px auto;
+      padding: 0 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
+      margin-bottom: 16px;
+    }
+    h1, h2 { margin: 0 0 12px; }
+    .sub { color: var(--muted); margin-bottom: 16px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 880px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 580px) { .grid { grid-template-columns: 1fr; } }
+    label { font-size: 14px; font-weight: 600; display: block; margin-bottom: 6px; }
+    input {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 14px;
+    }
+    .row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-secondary { background: #eef2ff; color: #1e3a8a; }
+    .note {
+      font-size: 13px;
+      color: var(--muted);
+      background: #f9fafb;
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-top: 12px;
+    }
+    .badge {
+      display: inline-block;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      color: white;
+      margin-left: 8px;
+      vertical-align: middle;
+    }
+    .g1 { background: var(--ok); }
+    .g2 { background: #0ea5e9; }
+    .g3 { background: var(--warn); }
+    .g4 { background: var(--danger); }
+    ul { margin: 8px 0 0 18px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>性激素6项评估模型（网页表单版）</h1>
+      <p class="sub">输入激素结果后，自动输出风险分级、可能判读方向和下一步建议（仅用于筛查，不替代诊断）。</p>
+
+      <div class="grid">
+        <div><label for="age">年龄（岁）</label><input id="age" type="number" step="1" min="10" max="70"></div>
+        <div><label for="cycleDay">月经第几天抽血（1-28）</label><input id="cycleDay" type="number" step="1" min="1" max="365"></div>
+        <div><label for="cycleLength">月经周期长度（天）</label><input id="cycleLength" type="number" step="1" min="1" max="500"></div>
+
+        <div><label for="periodLength">经期长度（天）</label><input id="periodLength" type="number" step="1" min="1" max="30"></div>
+        <div><label for="fsh">FSH（mIU/mL）</label><input id="fsh" type="number" step="0.01" min="0"></div>
+        <div><label for="lh">LH（mIU/mL）</label><input id="lh" type="number" step="0.01" min="0"></div>
+
+        <div><label for="e2">E2（pg/mL）</label><input id="e2" type="number" step="0.01" min="0"></div>
+        <div><label for="p4">P4（ng/mL）</label><input id="p4" type="number" step="0.01" min="0"></div>
+        <div><label for="prl">PRL（ng/mL）</label><input id="prl" type="number" step="0.01" min="0"></div>
+
+        <div><label for="t">T（ng/mL）</label><input id="t" type="number" step="0.01" min="0"></div>
+        <div><label for="amh">AMH（ng/mL，可选）</label><input id="amh" type="number" step="0.01" min="0"></div>
+      </div>
+
+      <div class="row">
+        <button class="btn-primary" onclick="evaluateModel()">开始评估</button>
+        <button class="btn-secondary" onclick="resetForm()">清空</button>
+      </div>
+
+      <div class="note">
+        说明：POI判读使用“年龄&lt;40 + FSH升高 + 月经异常”的筛查逻辑。建议联动B超、AMH、TSH、β-HCG与病史综合判断。
+      </div>
+    </div>
+
+    <div class="card" id="resultCard" style="display:none;">
+      <h2>评估结果 <span id="gradeBadge" class="badge"></span></h2>
+      <p><strong>风险积分：</strong><span id="score"></span></p>
+      <p><strong>LH/FSH比值：</strong><span id="ratio"></span></p>
+      <p><strong>判读提示：</strong></p>
+      <ul id="findings"></ul>
+      <p><strong>建议：</strong></p>
+      <ul id="advice"></ul>
+    </div>
+  </div>
+
+  <script>
+    function getNum(id) {
+      const raw = document.getElementById(id).value.trim();
+      if (raw === "") return null;
+      const v = Number(raw);
+      return Number.isFinite(v) ? v : null;
+    }
+
+    function evaluateModel() {
+      const data = {
+        age: getNum("age"),
+        cycleDay: getNum("cycleDay"),
+        cycleLength: getNum("cycleLength"),
+        periodLength: getNum("periodLength"),
+        fsh: getNum("fsh"),
+        lh: getNum("lh"),
+        e2: getNum("e2"),
+        p4: getNum("p4"),
+        prl: getNum("prl"),
+        t: getNum("t"),
+        amh: getNum("amh")
+      };
+
+      const result = runRules(data);
+      renderResult(result);
+    }
+
+    function runRules(d) {
+      const findings = [];
+      const advice = [];
+      let score = 0;
+
+      const ratio = (d.fsh && d.fsh > 0 && d.lh != null) ? d.lh / d.fsh : null;
+      const oligomenorrhea = d.cycleLength != null && d.cycleLength > 35;
+      const polymenorrhea = d.cycleLength != null && d.cycleLength < 21;
+      const amenorrhea = d.cycleLength != null && d.cycleLength >= 180;
+
+      if (polymenorrhea || oligomenorrhea) {
+        findings.push("月经周期异常（频发或稀发）。");
+        score += 1;
+      }
+      if (d.periodLength != null && (d.periodLength < 3 || d.periodLength > 7)) {
+        findings.push("经期长度异常（<3天或>7天）。");
+        score += 1;
+      }
+
+      if (d.prl != null && d.prl > 50) {
+        findings.push("PRL>50 ng/mL：高泌乳素风险较高，需排查垂体病变。");
+        advice.push("建议完善垂体MRI，并评估甲状腺、肾功能及用药因素。");
+        score += 4;
+      }
+
+      if (d.fsh != null && d.lh != null && d.fsh > 40 && d.lh > 40 && (amenorrhea || oligomenorrhea)) {
+        findings.push("FSH、LH均明显升高并伴月经异常：高促性腺激素状态倾向。");
+        advice.push("建议生殖内分泌专科就诊，结合AMH和超声进一步评估。");
+        score += 4;
+      }
+
+      if (d.age != null && d.age < 40 && d.fsh != null && d.fsh >= 25 && (amenorrhea || oligomenorrhea)) {
+        findings.push("年龄<40且FSH升高并伴月经异常：POI倾向（需复测确认）。");
+        advice.push("建议至少间隔4周复测FSH/LH/E2，并完善自身免疫与遗传相关评估。");
+        score += 4;
+      }
+
+      if (ratio != null && ratio > 2 && d.t != null && d.t > 0.5 && (oligomenorrhea || amenorrhea)) {
+        findings.push("LH/FSH>2且T升高并伴月经异常：PCOS倾向。");
+        advice.push("建议做盆腔超声及代谢筛查（血糖/胰岛素/血脂），并行体重管理。");
+        score += 2;
+      }
+
+      if (d.prl != null && d.prl > 25 && d.prl <= 50) {
+        findings.push("PRL轻-中度升高（25~50 ng/mL）。");
+        advice.push("建议复测PRL（清晨静息采血）并排除应激、睡眠不足、药物影响。");
+        score += 2;
+      }
+
+      if (d.cycleDay != null && d.cycleDay >= 19 && d.cycleDay <= 23 && d.p4 != null && d.p4 < 10) {
+        findings.push("黄体中期P4偏低：黄体功能不足倾向。");
+        advice.push("可在医生指导下评估黄体支持或排卵监测策略。");
+        score += 2;
+      }
+
+      if (d.amh != null && d.amh < 1.1) {
+        findings.push("AMH<1.1 ng/mL：卵巢储备下降倾向。");
+        advice.push("建议尽早进行生育力评估及个体化生殖规划。");
+        score += 2;
+      }
+
+      if (d.fsh != null && d.fsh > 15) {
+        findings.push("FSH升高：卵巢功能下降风险增加。");
+        score += 2;
+      }
+
+      if (d.cycleDay != null && d.cycleDay >= 2 && d.cycleDay <= 5 && d.e2 != null && (d.e2 < 20 || d.e2 > 100)) {
+        findings.push("早卵泡期E2异常（<20或>100 pg/mL）。");
+        score += 1;
+      }
+
+      if (d.fsh != null && d.lh != null && d.e2 != null && d.fsh < 5 && d.lh < 5 && d.e2 < 20) {
+        findings.push("FSH/LH/E2均偏低：低促性腺激素状态倾向。");
+        advice.push("建议评估下丘脑-垂体轴（含影像与其他垂体激素）。");
+        score += 2;
+      }
+
+      if (findings.length === 0) {
+        findings.push("当前激素模式未见明显异常（仅代表筛查结果）。");
+        advice.push("若备孕>6-12个月未孕或症状持续，请至生殖内分泌门诊进一步检查。");
+      }
+
+      let grade = "I级（基本正常）";
+      let badgeClass = "g1";
+      if (score >= 6) {
+        grade = "IV级（重度异常）";
+        badgeClass = "g4";
+      } else if (score >= 3) {
+        grade = "III级（中度异常）";
+        badgeClass = "g3";
+      } else if (score >= 1) {
+        grade = "II级（轻度异常）";
+        badgeClass = "g2";
+      }
+
+      return { score, ratio, findings, advice, grade, badgeClass };
+    }
+
+    function renderResult(r) {
+      document.getElementById("resultCard").style.display = "block";
+      const badge = document.getElementById("gradeBadge");
+      badge.textContent = r.grade;
+      badge.className = `badge ${r.badgeClass}`;
+
+      document.getElementById("score").textContent = r.score;
+      document.getElementById("ratio").textContent = r.ratio == null ? "无法计算（FSH缺失或为0）" : r.ratio.toFixed(2);
+
+      const f = document.getElementById("findings");
+      f.innerHTML = "";
+      r.findings.forEach(item => {
+        const li = document.createElement("li");
+        li.textContent = item;
+        f.appendChild(li);
+      });
+
+      const a = document.getElementById("advice");
+      a.innerHTML = "";
+      r.advice.forEach(item => {
+        const li = document.createElement("li");
+        li.textContent = item;
+        a.appendChild(li);
+      });
+    }
+
+    function resetForm() {
+      document.querySelectorAll("input").forEach(i => i.value = "");
+      document.getElementById("resultCard").style.display = "none";
+    }
+  </script>
+</body>
+</html>
